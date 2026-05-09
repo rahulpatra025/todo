@@ -1,0 +1,64 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information synchronized with Firebase Auth.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "createdAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "A todo item or recurring habit.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "category": { "type": "string" },
+        "type": { "type": "string", "enum": ["today", "scheduled", "recurring"] },
+        "dueDate": { "type": "string", "format": "date-time" },
+        "reminderTime": { "type": "string" },
+        "recurring": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "type", "completed", "createdAt"]
+    },
+    "Analytic": {
+      "title": "Analytic",
+      "description": "Daily productivity statistics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string" },
+        "totalTasks": { "type": "number" },
+        "completedTasks": { "type": "number" },
+        "completionPercentage": { "type": "number" }
+      },
+      "required": ["userId", "date", "totalTasks", "completedTasks"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "All tasks and habits"
+    },
+    "/analytics/{analyticId}": {
+      "schema": "Analytic",
+      "description": "Daily analytics records"
+    }
+  }
+}

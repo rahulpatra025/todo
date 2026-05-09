@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Users collection
+    match /users/{userId} {
+      function isValidUser(data) {
+        return data.keys().hasAll(['name', 'email', 'createdAt']) 
+          && data.keys().size() <= 6
+          && data.name is string && data.name.size() <= 100
+          && data.email is string && data.email.size() <= 100
+          && data.createdAt is string
+          && (data.keys().hasAny(['photoURL']) ? (data.photoURL is string || data.photoURL == null) : true);
+      }
+
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data)
+        && request.resource.data.email == resource.data.email; // Email immutable
+    }
+
+    // Tasks collection
+    match /tasks/{taskId} {
+      function isValidTask(data) {
+        return data.keys().hasAll(['userId', 'title', 'type', 'completed', 'createdAt'])
+          && data.userId == request.auth.uid
+          && data.title is string && data.title.size() <= 500
+          && data.type in ['today', 'scheduled', 'recurring']
+          && data.completed is bool
+          && (data.keys().hasAny(['priority']) ? data.priority in ['low', 'medium', 'high'] : true)
+          && (data.keys().hasAny(['category']) ? data.category is string : true)
+          && (data.keys().hasAny(['dueDate']) ? (data.dueDate is string || data.dueDate == null) : true)
+          && (data.keys().hasAny(['description']) ? data.description is string && data.description.size() <= 2000 : true)
+          && (data.keys().hasAny(['updatedAt']) ? data.updatedAt is string : true)
+          && (data.keys().hasAny(['completedAt']) ? (data.completedAt is string || data.completedAt == null) : true);
+      }
+
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidTask(request.resource.data);
+      allow update: if isSignedIn() && resource.data.userId == request.auth.uid && isValidTask(request.resource.data);
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Analytics collection
+    match /analytics/{analyticId} {
+      allow list, get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create, update: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+    }
+  }
+}

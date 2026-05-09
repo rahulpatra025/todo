@@ -1,0 +1,6 @@
+{
+  "name": "TaskFlow Pro",
+  "description": "Premium productivity app with smart scheduling, recurring habits, and real-time Firebase sync. Features include Glassmorphism UI, Recharts analytics, and Google Auth.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
